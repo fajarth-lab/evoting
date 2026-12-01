@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Panel Admin & Rekap OSIS</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="bg-white border-b border-slate-200 px-5 py-3">
+    <div class="max-w-6xl mx-auto flex items-center justify-between gap-4">
+      <div>
+        <h1 class="text-base md:text-lg font-bold text-slate-900">PANEL ADMIN & REKAP HASIL OSIS</h1>
+        <p class="text-xs text-slate-500">Pemantauan partisipasi DPT & rekapitulasi suara</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <a href="index.html" class="text-xs font-medium text-slate-600 hover:text-slate-900 bg-slate-100 px-3 py-1.5 rounded-lg transition">
+          Ke Bilik Suara
+        </a>
+        <button id="btnLogout" onclick="keluarAdmin()" class="hidden text-xs font-medium text-rose-600 hover:bg-rose-50 px-3 py-1.5 rounded-lg transition cursor-pointer">
+          Keluar
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Layar Login PIN -->
+  <section id="loginSection" class="flex-1 flex items-center justify-center p-5">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-7 max-w-sm w-full">
+      <h2 class="text-lg font-bold text-slate-900 mb-1">Masuk Panel Panitia</h2>
+      <p class="text-xs text-slate-500 mb-5">Masukkan PIN admin untuk membuka rekap & data DPT.</p>
+
+      <form onsubmit="masukAdmin(event)" class="space-y-4">
+        <div>
+          <label for="pinInput" class="block text-xs font-semibold text-slate-700 mb-1.5">PIN Admin</label>
+          <input
+            type="password"
+            id="pinInput"
+            required
+            placeholder="••••••"
+            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-600/20 focus:outline-none text-center font-mono tracking-widest"
+          >
+        </div>
+        <button
+          type="submit"
+          id="btnLogin"
+          class="w-full bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold py-2.5 rounded-xl transition cursor-pointer"
+        >
+          Buka Dashboard
+        </button>
+      </form>
+    </div>
+  </section>
+
+  <!-- Dashboard Admin -->
+  <main id="dashboardSection" class="hidden flex-1 max-w-6xl w-full mx-auto px-5 py-6 space-y-6">
+
+    <!-- Baris Tombol Aksi -->
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <p id="lastUpdate" class="text-xs text-slate-500">Siap memuat data...</p>
+      <div class="flex items-center gap-2.5">
+        <button onclick="muatUlangDashboard()" class="text-xs font-semibold bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 px-4 py-2 rounded-lg transition cursor-pointer">
+          Refresh Data
+        </button>
+        <button onclick="exportRekapCsv()" class="text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg transition cursor-pointer">
+          Export Rekap CSV
+        </button>
+      </div>
+    </div>
+
+    <!-- Ringkasan Partisipasi -->
+    <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+        <p class="text-xs text-slate-500 mb-1">Total Pemilih (DPT)</p>
+        <p id="statTotalDpt" class="text-2xl font-bold text-slate-900">0</p>
+      </div>
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+        <p class="text-xs text-slate-500 mb-1">Sudah Memilih</p>
+        <p id="statSudah" class="text-2xl font-bold text-emerald-600">0</p>
+      </div>
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+        <p class="text-xs text-slate-500 mb-1">Belum Memilih</p>
+        <p id="statBelum" class="text-2xl font-bold text-amber-600">0</p>
+      </div>
+    </section>
+
+    <!-- Tabel Rekap Hasil -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-100">
+        <h2 class="text-sm font-bold text-slate-900">Rekapitulasi Perolehan Suara</h2>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-sm">
+          <thead class="bg-slate-50 text-slate-600 text-xs uppercase border-b border-slate-200">
+            <tr>
+              <th class="px-5 py-3">Kandidat</th>
+              <th class="px-5 py-3">Jumlah Suara</th>
+              <th class="px-5 py-3">Persentase</th>
+            </tr>
+          </thead>
+          <tbody id="rekapTableBody" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Cek & Filter Data DPT -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <h2 class="text-sm font-bold text-slate-900">Daftar Pemilih Tetap (DPT)</h2>
+        <div class="flex flex-wrap items-center gap-2">
+          <input
+            type="text"
+            id="searchDpt"
+            oninput="renderDptTable()"
+            placeholder="Cari NIS / Nama / Kelas / Token..."
+            class="px-3 py-1.5 text-xs rounded-lg border border-slate-300 focus:border-indigo-600 focus:outline-none"
+          >
+          <select id="filterStatus" onchange="renderDptTable()" class="px-3 py-1.5 text-xs rounded-lg border border-slate-300 bg-white focus:border-indigo-600 focus:outline-none">
+            <option value="ALL">Semua Status</option>
+            <option value="SUDAH">SUDAH</option>
+            <option value="BELUM">BELUM</option>
+          </select>
+          <button
+            onclick="bukaModalTambahDpt()"
+            class="text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 py-1.5 rounded-lg transition cursor-pointer"
+          >
+            + Tambah DPT
+          </button>
+        </div>
+      </div>
+      <div class="overflow-x-auto max-h-96">
+        <table class="w-full text-left text-xs">
+          <thead class="bg-slate-50 text-slate-600 uppercase border-b border-slate-200 sticky top-0">
+            <tr>
+              <th class="px-4 py-2.5">NIS</th>
+              <th class="px-4 py-2.5">Nama</th>
+              <th class="px-4 py-2.5">Kelas</th>
+              <th class="px-4 py-2.5">Token</th>
+              <th class="px-4 py-2.5">Status</th>
+              <th class="px-4 py-2.5">Waktu Vote</th>
+            </tr>
+          </thead>
+          <tbody id="dptTableBody" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Modal Tambah DPT -->
+  <div id="modalTambahDpt" class="fixed inset-0 bg-slate-900/50 backdrop-blur-[1px] hidden items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl border border-slate-200 max-w-md w-full p-6 shadow-xl">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+        <h3 class="text-base font-bold text-slate-900">Tambah Pemilih Tetap (DPT)</h3>
+        <button onclick="tutupModalTambahDpt()" class="text-slate-400 hover:text-slate-700 text-lg font-bold leading-none px-1 cursor-pointer">
+          ✕
+        </button>
+      </div>
+
+      <form onsubmit="simpanDptBaru(event)" class="space-y-3.5 text-xs">
+        <div>
+          <label for="inputNis" class="block font-semibold text-slate-700 mb-1">NIS *</label>
+          <input type="text" id="inputNis" required placeholder="Contoh: 7890" class="w-full px-3.5 py-2 rounded-lg border border-slate-300 focus:border-indigo-600 focus:outline-none">
+        </div>
+        <div>
+          <label for="inputNama" class="block font-semibold text-slate-700 mb-1">Nama Lengkap *</label>
+          <input type="text" id="inputNama" required placeholder="Contoh: Budi Santoso" class="w-full px-3.5 py-2 rounded-lg border border-slate-300 focus:border-indigo-600 focus:outline-none">
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="inputKelas" class="block font-semibold text-slate-700 mb-1">Kelas *</label>
+            <input type="text" id="inputKelas" required placeholder="Contoh: 8A" class="w-full px-3.5 py-2 rounded-lg border border-slate-300 focus:border-indigo-600 focus:outline-none">
+          </div>
+          <div>
+            <label for="inputTokenBaru" class="block font-semibold text-slate-700 mb-1">Token (Opsional)</label>
+            <input type="text" id="inputTokenBaru" maxlength="4" placeholder="Otomatis 4 digit" class="w-full px-3.5 py-2 rounded-lg border border-slate-300 focus:border-indigo-600 focus:outline-none uppercase font-mono">
+          </div>
+        </div>
+        <p class="text-[11px] text-slate-500">
+          Kosongkan kolom <strong>Token</strong> agar sistem membuatkan 4 digit token unik secara otomatis.
+        </p>
+
+        <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+          <button type="button" onclick="tutupModalTambahDpt()" class="px-4 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium cursor-pointer">
+            Batal
+          </button>
+          <button type="submit" id="btnSimpanDpt" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold cursor-pointer">
+            Simpan DPT
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = "https://zzaphcfeysedbesirdgk.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_4H0Tdj5sEB08FbxdP6bpNg_i7w89UXz";
+
+    let activePin = "";
+    let cachedRekap = [];
+    let cachedDpt = [];
+
+    async function masukAdmin(event) {
+      event.preventDefault();
+      const pin = document.getElementById("pinInput").value.trim();
+      const btn = document.getElementById("btnLogin");
+      btn.disabled = true;
+      btn.textContent = "Memeriksa...";
+
+      try {
+        const ok = await fetchDashboard(pin);
+        if (ok) {
+          activePin = pin;
+          document.getElementById("loginSection").classList.add("hidden");
+          document.getElementById("dashboardSection").classList.remove("hidden");
+          document.getElementById("btnLogout").classList.remove("hidden");
+        }
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Buka Dashboard";
+      }
+    }
+
+    async function muatUlangDashboard() {
+      if (!activePin) return;
+      await fetchDashboard(activePin);
+    }
+
+    async function fetchDashboard(pin) {
+      try {
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/get_admin_dashboard_osis`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "apikey": SUPABASE_ANON_KEY,
+            "Authorization": `Bearer ${SUPABASE_ANON_KEY}`
+          },
+          body: JSON.stringify({ p_pin: pin })
+        });
+
+        const data = await res.json();
+        if (!res.ok || data.status !== "success") {
+          alert(data.message || "Gagal memuat data admin.");
+          return false;
+        }
+
+        const ringkasan = data.ringkasan || {};
+        document.getElementById("statTotalDpt").textContent = ringkasan.total_dpt ?? 0;
+        document.getElementById("statSudah").textContent = ringkasan.sudah_memilih ?? 0;
+        document.getElementById("statBelum").textContent = ringkasan.belum_memilih ?? 0;
+
+        cachedRekap = data.rekap_hasil || [];
+        cachedDpt = data.dpt || [];
+
+        renderRekapTable();
+        renderDptTable();
+
+        const nowStr = new Date().toLocaleTimeString("id-ID");
+        document.getElementById("lastUpdate").textContent = `Diperbarui pukul ${nowStr}`;
+        return true;
+      } catch (err) {
+        alert("Gagal terhubung ke database Supabase.");
+        return false;
+      }
+    }
+
+    function bukaModalTambahDpt() {
+      document.getElementById("inputNis").value = "";
+      document.getElementById("inputNama").value = "";
+      document.getElementById("inputKelas").value = "";
+      document.getElementById("inputTokenBaru").value = "";
+      document.getElementById("modalTambahDpt").classList.replace("hidden", "flex");
+      document.getElementById("inputNis").focus();
+    }
+
+    function tutupModalTambahDpt() {
+      document.getElementById("modalTambahDpt").classList.replace("flex", "hidden");
+    }
+
+    async function simpanDptBaru(event) {
+      event.preventDefault();
+      if (!activePin) return;
+
+      const nis = document.getElementById("inputNis").value.trim();
+      const nama = document.getElementById("inputNama").value.trim();
+      const kelas = document.getElementById("inputKelas").value.trim();
+      const token = document.getElementById("inputTokenBaru").value.trim().toUpperCase();
+      const btn = document.getElementById("btnSimpanDpt");
+
+      btn.disabled = true;
+      btn.textContent = "Menyimpan...";
+
+      try {
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/tambah_dpt_osis`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "apikey": SUPABASE_ANON_KEY,
+            "Authorization": `Bearer ${SUPABASE_ANON_KEY}`
+          },
+          body: JSON.stringify({
+            p_pin: activePin,
+            p_nis: nis,
+            p_nama: nama,
+            p_kelas: kelas,
+            p_token: token || null
+          })
+        });
+
+        const result = await res.json();
+        if (!res.ok || result.status !== "success") {
+          alert(result.message || "Gagal menambahkan data DPT.");
+          return;
+        }
+
+        tutupModalTambahDpt();
+        alert(result.message);
+        await muatUlangDashboard();
+      } catch (err) {
+        alert("Gagal terhubung ke database Supabase.");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Simpan DPT";
+      }
+    }
+
+    function renderRekapTable() {
+      const tbody = document.getElementById("rekapTableBody");
+      if (!cachedRekap.length) {
+        tbody.innerHTML = `<tr><td colspan="3" class="px-5 py-4 text-center text-slate-400">Belum ada data rekap.</td></tr>`;
+        return;
+      }
+
+      const totalSuara = cachedRekap[0]?.total_suara ?? 0;
+
+      const rowsHtml = cachedRekap.map(item => `
+        <tr>
+          <td class="px-5 py-3 font-semibold text-slate-900">${escapeHtml(item.kandidat)}</td>
+          <td class="px-5 py-3 font-mono text-slate-800">${item.jumlah_suara}</td>
+          <td class="px-5 py-3 text-indigo-700 font-semibold">${Number(item.persentase).toFixed(2)}%</td>
+        </tr>
+      `).join("");
+
+      const totalRowHtml = `
+        <tr class="bg-slate-50 font-bold text-slate-900">
+          <td class="px-5 py-3">Total Suara Masuk</td>
+          <td class="px-5 py-3 font-mono">${totalSuara}</td>
+          <td class="px-5 py-3">${totalSuara > 0 ? "100.00%" : "0.00%"}</td>
+        </tr>
+      `;
+
+      tbody.innerHTML = rowsHtml + totalRowHtml;
+    }
+
+    function renderDptTable() {
+      const q = document.getElementById("searchDpt").value.trim().toLowerCase();
+      const statusFilter = document.getElementById("filterStatus").value;
+      const tbody = document.getElementById("dptTableBody");
+
+      const filtered = cachedDpt.filter(row => {
+        const matchStatus = statusFilter === "ALL" || String(row.status || "").toUpperCase() === statusFilter;
+        const text = `${row.nis || ""} ${row.nama || ""} ${row.kelas || ""} ${row.token || ""}`.toLowerCase();
+        const matchQuery = !q || text.includes(q);
+        return matchStatus && matchQuery;
+      });
+
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="px-4 py-4 text-center text-slate-400">Data tidak ditemukan.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(row => {
+        const isSudah = String(row.status || "").toUpperCase() === "SUDAH";
+        const badgeClass = isSudah
+          ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+          : "bg-amber-50 text-amber-700 border-amber-200";
+
+        return `
+          <tr>
+            <td class="px-4 py-2.5 font-mono">${escapeHtml(row.nis)}</td>
+            <td class="px-4 py-2.5 font-medium text-slate-800">${escapeHtml(row.nama)}</td>
+            <td class="px-4 py-2.5 text-slate-600">${escapeHtml(row.kelas)}</td>
+            <td class="px-4 py-2.5 font-mono">${escapeHtml(row.token)}</td>
+            <td class="px-4 py-2.5">
+              <span class="px-2 py-0.5 rounded-full border text-[11px] font-semibold ${badgeClass}">
+                ${escapeHtml(row.status)}
+              </span>
+            </td>
+            <td class="px-4 py-2.5 text-slate-500 font-mono">${escapeHtml(row.waktu_vote || "-")}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function exportRekapCsv() {
+      if (!cachedRekap.length) return;
+      const lines = ["Kandidat,Jumlah Suara,Persentase"];
+      cachedRekap.forEach(item => {
+        lines.push(`"${item.kandidat}",${item.jumlah_suara},"${Number(item.persentase).toFixed(2)}%"`);
+      });
+      const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "rekap-hasil-osis.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function keluarAdmin() {
+      activePin = "";
+      document.getElementById("pinInput").value = "";
+      document.getElementById("dashboardSection").classList.add("hidden");
+      document.getElementById("btnLogout").classList.add("hidden");
+      document.getElementById("loginSection").classList.remove("hidden");
+    }
+
+    function escapeHtml(val) {
+      return String(val ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+  </script>
+  <footer class="shrink-0 py-1.5 px-5 text-center text-[11px] text-slate-400">
+    - Made by <span class="font-medium text-slate-500">@fajarth-lab</span> | for educational purpose only -
+  </footer>
+</body>
+</html>
