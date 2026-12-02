@@ -380,16 +380,31 @@
     }
 
     function renderDptTable() {
-      const q = document.getElementById("searchDpt").value.trim().toLowerCase();
-      const statusFilter = document.getElementById("filterStatus").value;
-      const kelasFilter = document.getElementById("filterKelas").value;
+      const q = (document.getElementById("searchDpt")?.value || "").trim().toLowerCase();
+      const statusFilter = (document.getElementById("filterStatus")?.value || "ALL").trim().toUpperCase();
+      const kelasFilter = (document.getElementById("filterKelas")?.value || "ALL").trim().toUpperCase();
       const tbody = document.getElementById("dptTableBody");
 
-      const filtered = cachedDpt.filter(row => {
-        const matchStatus = statusFilter === "ALL" || String(row.status || "").trim().toUpperCase() === statusFilter;
-        const matchKelas = kelasFilter === "ALL" || String(row.kelas || "").trim().toUpperCase() === kelasFilter;
-        const text = `${row.nis || ""} ${row.nama || ""} ${row.kelas || ""} ${row.token || ""}`.toLowerCase();
-        const matchQuery = !q || text.includes(q);
+      if (!tbody) return;
+
+      const listData = Array.isArray(cachedDpt) ? cachedDpt : [];
+
+      const filtered = listData.filter(row => {
+        const rowStatus = String(row?.status ?? "").trim().toUpperCase();
+        const rowKelas = String(row?.kelas ?? "").trim().toUpperCase();
+
+        const matchStatus = statusFilter === "ALL" || rowStatus === statusFilter;
+        const matchKelas = kelasFilter === "ALL" || rowKelas === kelasFilter;
+
+        const searchPool = [
+          row?.nis ?? "",
+          row?.nama ?? "",
+          row?.kelas ?? "",
+          row?.token ?? ""
+        ].join(" ").toLowerCase();
+
+        const matchQuery = !q || searchPool.includes(q);
+
         return matchStatus && matchKelas && matchQuery;
       });
 
@@ -399,23 +414,23 @@
       }
 
       tbody.innerHTML = filtered.map(row => {
-        const isSudah = String(row.status || "").trim().toUpperCase() === "SUDAH";
+        const isSudah = String(row?.status ?? "").trim().toUpperCase() === "SUDAH";
         const badgeClass = isSudah
           ? "bg-emerald-50 text-emerald-700 border-emerald-200"
           : "bg-amber-50 text-amber-700 border-amber-200";
 
         return `
           <tr>
-            <td class="px-4 py-2.5 font-mono">${escapeHtml(row.nis)}</td>
-            <td class="px-4 py-2.5 font-medium text-slate-800">${escapeHtml(row.nama)}</td>
-            <td class="px-4 py-2.5 text-slate-600">${escapeHtml(row.kelas)}</td>
-            <td class="px-4 py-2.5 font-mono">${escapeHtml(row.token)}</td>
+            <td class="px-4 py-2.5 font-mono">${escapeHtml(row?.nis)}</td>
+            <td class="px-4 py-2.5 font-medium text-slate-800">${escapeHtml(row?.nama)}</td>
+            <td class="px-4 py-2.5 text-slate-600">${escapeHtml(row?.kelas)}</td>
+            <td class="px-4 py-2.5 font-mono">${escapeHtml(row?.token)}</td>
             <td class="px-4 py-2.5">
               <span class="px-2 py-0.5 rounded-full border text-[11px] font-semibold ${badgeClass}">
-                ${escapeHtml(row.status)}
+                ${escapeHtml(row?.status)}
               </span>
             </td>
-            <td class="px-4 py-2.5 text-slate-500 font-mono">${escapeHtml(row.waktu_vote || "-")}</td>
+            <td class="px-4 py-2.5 text-slate-500 font-mono">${escapeHtml(row?.waktu_vote || "-")}</td>
           </tr>
         `;
       }).join("");
