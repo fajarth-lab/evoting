@@ -122,6 +122,30 @@
             <option value="SUDAH">SUDAH</option>
             <option value="BELUM">BELUM</option>
           </select>
+          <select id="filterKelas" onchange="renderDptTable()" class="px-3 py-1.5 text-xs rounded-lg border border-slate-300 bg-white focus:border-indigo-600 focus:outline-none">
+            <option value="ALL">Semua Kelas</option>
+            <option value="7A">7A</option>
+            <option value="7B">7B</option>
+            <option value="7C">7C</option>
+            <option value="7D">7D</option>
+            <option value="7E">7E</option>
+            <option value="7F">7F</option>
+            <option value="7G">7G</option>
+            <option value="8A">8A</option>
+            <option value="8B">8B</option>
+            <option value="8C">8C</option>
+            <option value="8D">8D</option>
+            <option value="8E">8E</option>
+            <option value="8F">8F</option>
+            <option value="8G">8G</option>
+            <option value="9A">9A</option>
+            <option value="9B">9B</option>
+            <option value="9C">9C</option>
+            <option value="9D">9D</option>
+            <option value="9E">9E</option>
+            <option value="9F">9F</option>
+            <option value="9G">9G</option>
+          </select>        
           <button
             onclick="bukaModalTambahDpt()"
             class="text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 py-1.5 rounded-lg transition cursor-pointer"
@@ -357,13 +381,15 @@
     function renderDptTable() {
       const q = document.getElementById("searchDpt").value.trim().toLowerCase();
       const statusFilter = document.getElementById("filterStatus").value;
+      const kelasFilter = document.getElementById("filterKelas").value;
       const tbody = document.getElementById("dptTableBody");
 
       const filtered = cachedDpt.filter(row => {
-        const matchStatus = statusFilter === "ALL" || String(row.status || "").toUpperCase() === statusFilter;
+        const matchStatus = statusFilter === "ALL" || String(row.status || "").trim().toUpperCase() === statusFilter;
+        const matchKelas = kelasFilter === "ALL" || String(row.kelas || "").trim().toUpperCase() === kelasFilter;
         const text = `${row.nis || ""} ${row.nama || ""} ${row.kelas || ""} ${row.token || ""}`.toLowerCase();
         const matchQuery = !q || text.includes(q);
-        return matchStatus && matchQuery;
+        return matchStatus && matchKelas && matchQuery;
       });
 
       if (!filtered.length) {
@@ -372,7 +398,7 @@
       }
 
       tbody.innerHTML = filtered.map(row => {
-        const isSudah = String(row.status || "").toUpperCase() === "SUDAH";
+        const isSudah = String(row.status || "").trim().toUpperCase() === "SUDAH";
         const badgeClass = isSudah
           ? "bg-emerald-50 text-emerald-700 border-emerald-200"
           : "bg-amber-50 text-amber-700 border-amber-200";
