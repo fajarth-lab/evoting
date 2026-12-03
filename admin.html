@@ -146,7 +146,15 @@
             <option value="9E">9E</option>
             <option value="9F">9F</option>
             <option value="9G">9G</option>
-          </select>        
+          </select>
+          <button
+            type="button"
+            id="btnRefreshDpt"
+            onclick="refreshTabelDpt()"
+            class="text-xs font-semibold bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 px-3 py-1.5 rounded-lg transition cursor-pointer"
+          >
+            ↻ Refresh Tabel
+          </button>
           <button
             onclick="bukaModalTambahDpt()"
             class="text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 py-1.5 rounded-lg transition cursor-pointer"
@@ -251,6 +259,24 @@
     async function muatUlangDashboard() {
       if (!activePin) return;
       await fetchDashboard(activePin);
+    }
+
+    async function refreshTabelDpt() {
+      if (!activePin) return;
+      const btn = document.getElementById("btnRefreshDpt");
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = "Memuat...";
+      }
+
+      try {
+        await fetchDashboard(activePin);
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = "↻ Refresh Tabel";
+        }
+      }
     }
 
     async function fetchDashboard(pin) {
